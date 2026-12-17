@@ -23,9 +23,12 @@ body{font-size:16px}
  main>section:first-child{position:relative;top:auto}
  #art{width:min(100%,60vh)}
 }
+#deleteOrnament{color:var(--red);border-color:#d8a0a8}
+#deleteOrnament:disabled{opacity:.48;cursor:default;background:#f5f9f4;border-color:#d6e0d4}
+#deleteOrnament:not(:disabled):hover{background:#fbe4e8;border-color:var(--red)}
 </style></head><body>
 <header><h1>Green Christmas 2026</h1><p>เปลี่ยนขยะให้เป็นความสุข • ส่งต่อคำอวยพรเพื่อโลกที่ยั่งยืน</p></header>
-<main><section><canvas id="art" width="900" height="1200" aria-label="ต้นคริสต์มาสของคุณ"></canvas><p class="note">เลือกของตกแต่ง แล้วแตะบนต้นไม้เพื่อวาง ลากของที่วางแล้วเพื่อย้ายตำแหน่ง</p><div class="actions"><button id="undo">↶ ย้อนกลับ</button><button id="clear">เริ่มใหม่</button><button class="primary" id="finish">🎁 เสร็จแล้ว / Finish</button></div></section>
+<main><section><canvas id="art" width="900" height="1200" aria-label="ต้นคริสต์มาสของคุณ"></canvas><p class="note">เลือกของตกแต่งแล้วแตะบนต้นไม้เพื่อวาง • แตะของที่วางแล้วเพื่อเลือกและลบ หรือลากเพื่อย้ายตำแหน่ง</p><div class="actions"><button id="undo">↶ ย้อนกลับ</button><button id="deleteOrnament" type="button" disabled>🗑️ ลบชิ้นที่เลือก</button><button id="clear">เริ่มใหม่</button><button class="primary" id="finish">🎁 เสร็จแล้ว / Finish</button></div></section>
 <section><h2>🎄 ของตกแต่งคริสต์มาส</h2><div class="items" id="normal"></div><h2>♻️ ของตกแต่งจากวัสดุเหลือใช้</h2><div class="items" id="recycle"></div><p class="note" id="tip" aria-live="polite">เลือกของตกแต่งเพื่อเริ่มต้น</p>
 <h2>ปรับสีตามใจคุณ</h2><div class="customize">
 <label for="ornColor">ของตกแต่ง <input type="color" id="ornColor" value="#ab2539"></label>
@@ -55,7 +58,9 @@ function orn(ctx,k,x,y,s=1,tint=null){ctx.save();ctx.translate(x,y);ctx.scale(s,
  }else{ctx.strokeStyle='#e8c56d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-27,5,0,7);ctx.stroke();switch(k){case'bottle':rect(ctx,-8,-25,16,17,'#c9b76c');rect(ctx,-19,-10,38,39,tint||'#84c8ad');rect(ctx,-13,-5,7,27,'#d0e8d9');break;case'cap':dot(ctx,0,0,23,tint||'#d54a42');for(let i=0;i<12;i++)dot(ctx,20*Math.cos(i*Math.PI/6),20*Math.sin(i*Math.PI/6),3,'#f3bc68');dot(ctx,0,0,13,'#e7bd58');break;case'paper':star(ctx,0,0,28,tint||'#f4e4ae');star(ctx,0,0,17,'#d3aa55');break;case'can':rect(ctx,-19,-23,38,48,'#c5d2d0');rect(ctx,-19,-10,38,22,tint||'#bd3840');rect(ctx,-17,-24,34,5,'#f3e7b9');break;case'cd':dot(ctx,0,0,25,'#c8dce8');star(ctx,0,0,24,tint||'#e8b5d4',8);dot(ctx,0,0,7,'#486a61');break;case'fabric':ctx.fillText('🎀',0,0);for(let i=-14;i<20;i+=9)dot(ctx,i,0,2,'#ffe8a3');break;case'roll':for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.strokeStyle=tint||'#d7b080';ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(0,13,8,14,0,0,7);ctx.stroke();ctx.restore()}dot(ctx,0,0,6,'#e5b640');break;case'plastic':rect(ctx,-7,-27,14,12,'#d94b42');rect(ctx,-18,-15,36,44,tint||'#a5d8dd');for(let i=-9;i<25;i+=10)rect(ctx,-17,i,34,3,'#e4f7ed');break}}ctx.restore()}
 function text(t,x,y,size,col,font='Tahoma, sans-serif'){g.fillStyle=col;g.font=size+'px '+font;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)}
 function wrap(t,max){let lines=[],line='';let chars=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('th',{granularity:'grapheme'}).segment(t),o=>o.segment):Array.from(t);for(let ch of chars){if(ch==='\n'||(line&&g.measureText(line+ch).width>max)){lines.push(line);line=ch==='\n'?'':ch}else line+=ch}if(line)lines.push(line);return lines}
-function draw(){let bg=g.createRadialGradient(450,500,80,450,600,720);bg.addColorStop(0,bgColor?shade(bgColor,.26):'#205b43');bg.addColorStop(1,bgColor||'#062b24');g.fillStyle=bg;g.fillRect(0,0,900,1200);if(bgColor){g.fillStyle='#031b184d';g.fillRect(0,0,900,1200);}
+const deleteBtn = document.getElementById('deleteOrnament');
+let activeIndex = -1, activePointer = null, moved = false;
+function draw(showSelection=true){let bg=g.createRadialGradient(450,500,80,450,600,720);bg.addColorStop(0,bgColor?shade(bgColor,.26):'#205b43');bg.addColorStop(1,bgColor||'#062b24');g.fillStyle=bg;g.fillRect(0,0,900,1200);if(bgColor){g.fillStyle='#031b184d';g.fillRect(0,0,900,1200);}
 for(let j=0;j<2;j++){g.strokeStyle=j?'#9e793c':'#f0cf79';g.lineWidth=j?2:4;g.beginPath();g.roundRect(18+j*12,18+j*12,864-j*24,1164-j*24,30);g.stroke()}
 for(let i=0;i<120;i++){let x=45+(i*173)%810,y=45+(i*137)%1110;g.globalAlpha=.25+(i%5)*.13;if(i%9===0)star(g,x,y,7+i%7,'#ffe5a0',4);else dot(g,x,y,1+i%3,'#e6ce8b')}g.globalAlpha=1;
 function garland(x1,y1,x2,y2,bend){for(let i=0;i<=100;i++){let t=i/100,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t+Math.sin(t*Math.PI)*bend;let col=['#b99438','#ffe49a','#c52d43','#e95a55','#2e9560'][i%5];g.strokeStyle=col;g.lineWidth=2.5;for(let k=0;k<4;k++){let ang=i*2.4+k*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(ang)*(10+i%8),y+Math.sin(ang)*(10+i%8));g.stroke()}dot(g,x,y,3,col)}}
@@ -67,13 +72,93 @@ rect(g,420,745,60,85,'#8d5836');g.fillStyle='#a82936';g.beginPath();g.moveTo(389
 for(let i=4;i>=0;i--){let top=242+i*99,half=100+i*49,h=145+i*5;let grad=g.createLinearGradient(450-half,top,450+half,top+h);grad.addColorStop(0,treeColor?shade(treeColor,.2):'#267f59');grad.addColorStop(.5,treeColor||'#126344');grad.addColorStop(1,treeColor?shade(treeColor,-.38):'#084c35');g.save();g.shadowColor='#001b17aa';g.shadowBlur=18;g.shadowOffsetY=12;g.fillStyle=grad;g.beginPath();g.moveTo(450,top);g.bezierCurveTo(450-half*.35,top+20,450-half*.72,top+h*.62,450-half,top+h*.82);g.quadraticCurveTo(450-half-18,top+h,450-half*.65,top+h);g.quadraticCurveTo(450,top+h+18,450+half*.65,top+h);g.quadraticCurveTo(450+half+18,top+h,450+half,top+h*.82);g.bezierCurveTo(450+half*.72,top+h*.62,450+half*.35,top+20,450,top);g.closePath();g.fill();g.shadowBlur=0;g.shadowOffsetY=0;g.clip();for(let k=0;k<85;k++){let x=450-half+(k*73)%(half*2),y=top+(k*47)%h;g.strokeStyle=k%2?'#79bb8520':'#002f2925';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+12,y-7);g.stroke()}g.restore()}
 g.save();g.shadowColor='#ffda64';g.shadowBlur=32;star(g,450,229,42,'#ffdb69');g.restore();star(g,450,229,28,'#ffe9a0');
 objects.forEach(o=>orn(g,o.k,o.x,o.y,1.2,o.color||null));
-let msg=w.value||'ขอให้ทุกความสุขเติบโตไปพร้อมกับโลกที่ยั่งยืน',fs=32,lines;do{g.font=fs+'px Tahoma, sans-serif';lines=wrap(msg,710);if(lines.length*(fs+8)<=128)break;fs--}while(fs>8);lines.forEach((l,i)=>text(l,450,908+i*(fs+8),fs,'#fff0ce'));let nm='จาก '+(n.value||'ชื่อของคุณ');g.font='30px Tahoma, sans-serif';text(nm,450,1090,Math.min(30,30*690/Math.max(690,g.measureText(nm).width)),'#ffda78')}
-function buttons(arr,id){arr.forEach(a=>{let b=document.createElement('button');b.type='button';b.className='item';b.setAttribute('aria-pressed','false');let icon=document.createElement('canvas');icon.width=72;icon.height=72;orn(icon.getContext('2d'),a[0],36,36,1);b.append(icon,document.createTextNode(a[1]));b.onclick=()=>{selected=a[0];document.querySelectorAll('.item').forEach(z=>{z.classList.remove('active');z.setAttribute('aria-pressed','false')});b.classList.add('active');b.setAttribute('aria-pressed','true');document.getElementById('tip').textContent=a[2]||'แตะที่ต้นไม้เพื่อวาง '+a[1]};document.getElementById(id).append(b)})}
+let msg=w.value||'ขอให้ทุกความสุขเติบโตไปพร้อมกับโลกที่ยั่งยืน',fs=32,lines;do{g.font=fs+'px Tahoma, sans-serif';lines=wrap(msg,710);if(lines.length*(fs+8)<=128)break;fs--}while(fs>8);lines.forEach((l,i)=>text(l,450,908+i*(fs+8),fs,'#fff0ce'));let nm='จาก '+(n.value||'ชื่อของคุณ');g.font='30px Tahoma, sans-serif';text(nm,450,1090,Math.min(30,30*690/Math.max(690,g.measureText(nm).width)),'#ffda78');
+const active = objects[activeIndex];
+deleteBtn.disabled = !active;
+if (active && showSelection !== false) {
+    g.save();
+    g.beginPath();
+    g.arc(active.x, active.y, 43, 0, Math.PI * 2);
+    g.setLineDash([10, 6]);
+    g.strokeStyle = '#092f25';
+    g.lineWidth = 8;
+    g.stroke();
+    g.strokeStyle = '#ffe18a';
+    g.lineWidth = 5;
+    g.stroke();
+    g.restore();
+}
+}
+function buttons(arr,id){arr.forEach(a=>{let b=document.createElement('button');b.type='button';b.className='item';b.setAttribute('aria-pressed','false');let icon=document.createElement('canvas');icon.width=72;icon.height=72;orn(icon.getContext('2d'),a[0],36,36,1);b.append(icon,document.createTextNode(a[1]));b.onclick=()=>{activeIndex=-1;drag=-1;selected=a[0];document.querySelectorAll('.item').forEach(z=>{z.classList.remove('active');z.setAttribute('aria-pressed','false')});b.classList.add('active');b.setAttribute('aria-pressed','true');document.getElementById('tip').textContent=a[2]||'แตะที่ต้นไม้เพื่อวาง '+a[1];draw()};document.getElementById(id).append(b)})}
 buttons(normal,'normal');buttons(recycled,'recycle');
 function pos(e){let r=c.getBoundingClientRect(),scale=Math.min(r.width/900,r.height/1200),left=r.left+(r.width-900*scale)/2,top=r.top+(r.height-1200*scale)/2;return{x:(e.clientX-left)/scale,y:(e.clientY-top)/scale}}
 function valid(p){return p.y>=265&&p.y<=795&&Math.abs(p.x-450)<=Math.min(280,28+(p.y-265)*.52)}
 function snapshot(){history.push(JSON.stringify(objects))}
-c.onpointerdown=e=>{let p=pos(e);for(let i=objects.length-1;i>=0;i--){if(Math.hypot(p.x-objects[i].x,p.y-objects[i].y)<35){snapshot();drag=i;c.setPointerCapture(e.pointerId);return}}if(selected&&valid(p)){snapshot();objects.push({k:selected,...p,color:ornColor});drag=objects.length-1;c.setPointerCapture(e.pointerId);draw()}};c.onpointermove=e=>{if(drag>=0){let p=pos(e);if(valid(p)){Object.assign(objects[drag],p);draw()}}};c.onpointerup=c.onpointercancel=()=>drag=-1;document.getElementById('undo').onclick=()=>{if(history.length){objects=JSON.parse(history.pop());draw()}};document.getElementById('clear').onclick=()=>{snapshot();objects=[];draw()};n.oninput=w.oninput=draw;
+// เลือก วาง ย้าย และลบของตกแต่งทีละชิ้น
+c.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0 || activePointer !== null) return;
+    const p = pos(e);
+    activeIndex = drag = -1;
+    moved = false;
+    for (let i=objects.length-1; i>=0; i--) {
+        if (Math.hypot(p.x-objects[i].x, p.y-objects[i].y) < 40) {
+            activeIndex = drag = i;
+            activePointer = e.pointerId;
+            c.setPointerCapture(e.pointerId);
+            draw();
+            return;
+        }
+    }
+    if (selected && valid(p)) {
+        snapshot();
+        objects.push({k:selected, ...p, color:ornColor});
+        activeIndex = drag = objects.length-1;
+        moved = true;
+        activePointer = e.pointerId;
+        c.setPointerCapture(e.pointerId);
+    }
+    draw();
+};
+
+c.onpointermove = e => {
+    if (e.pointerId !== activePointer || drag < 0 || !objects[drag]) return;
+    const p = pos(e);
+    if (!valid(p)) return;
+    const item = objects[drag];
+    if (Math.hypot(p.x-item.x, p.y-item.y) < 0.5) return;
+    if (!moved) {
+        snapshot();
+        moved = true;
+    }
+    Object.assign(item,p);
+    draw();
+};
+c.onpointerup = c.onpointercancel = c.onlostpointercapture = e => {
+    if (e.pointerId !== activePointer) return;
+    activePointer = null;
+    drag = -1;
+};
+deleteBtn.onclick = () => {
+    if (!objects[activeIndex]) return;
+    snapshot();
+    objects.splice(activeIndex,1);
+    activeIndex = drag = -1;
+    draw();
+};
+document.getElementById('undo').onclick = () => {
+    if (history.length) {
+        activeIndex = drag = -1;
+        objects = JSON.parse(history.pop());
+    }
+    draw();
+};
+document.getElementById('clear').onclick = () => {
+    if (objects.length) snapshot();
+    activeIndex = drag = -1;
+    objects = [];
+    draw();
+};
+n.oninput = w.oninput = () => draw();
 const oc=document.getElementById('ornColor'),tc=document.getElementById('treeColor'),bc=document.getElementById('bgColor');
 oc.oninput=()=>{ornColor=oc.value};
 tc.oninput=()=>{treeColor=tc.value;draw()};
@@ -81,155 +166,10 @@ bc.oninput=()=>{bgColor=bc.value;draw()};
 document.getElementById('resetColors').onclick=()=>{snapshot();ornColor=treeColor=bgColor=null;oc.value='#ab2539';tc.value='#126344';bc.value='#062b24';objects.forEach(o=>o.color=null);draw()};
 
 const modal=document.getElementById('preview'),status=document.getElementById('status');
-document.getElementById('finish').onclick=()=>{draw();cardUrl=c.toDataURL('image/png');document.getElementById('cardImage').src=cardUrl;let safe=n.value.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,45)||'MyCard';fileName='Green-Christmas-'+safe+'.png';saved=false;status.textContent='กดบันทึก PNG หรือกดส่งผลงานเพื่อดาวน์โหลดรูปและเปิด OneDrive จากนั้นเลือก Select files เลือกภาพที่บันทึก แล้วกด Upload';modal.showModal()};
+document.getElementById('finish').onclick=()=>{draw(false);cardUrl=c.toDataURL('image/png');draw();document.getElementById('cardImage').src=cardUrl;let safe=n.value.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,45)||'MyCard';fileName='Green-Christmas-'+safe+'.png';saved=false;status.textContent='กดบันทึก PNG หรือกดส่งผลงานเพื่อดาวน์โหลดรูปและเปิด OneDrive จากนั้นเลือก Select files เลือกภาพที่บันทึก แล้วกด Upload';modal.showModal()};
 function download(){const a=document.createElement('a');a.download=fileName;a.href=cardUrl;document.body.append(a);a.click();a.remove();saved=true}
 document.getElementById('save').onclick=()=>{download();status.textContent='เมื่อดาวน์โหลดสำเร็จ ให้กดส่งผลงานเข้า OneDrive แล้วเลือกไฟล์เพื่อ Upload'};
 
 document.getElementById('send').addEventListener('click',()=>{if(!saved)download();status.textContent='OneDrive จะเปิดในแท็บใหม่ เลือกไฟล์ '+fileName+' แล้วกด Upload ด้วยตนเอง ระบบเกมไม่ได้ส่งไฟล์ให้อัตโนมัติ'});
 document.getElementById('back').onclick=document.getElementById('closeX').onclick=()=>modal.close();draw();
- <script>
-(function () {
-    if (document.getElementById('deleteOrnament')) return;
-
-    let activeIndex = -1;
-    let exporting = false;
-    let moved = false;
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.id = 'deleteOrnament';
-    deleteBtn.type = 'button';
-    deleteBtn.textContent = '🗑️ ลบชิ้นที่เลือก';
-    deleteBtn.style.color = '#ab2539';
-    deleteBtn.disabled = true;
-
-    document.getElementById('undo').after(deleteBtn);
-
-    const originalDraw = draw;
-
-    draw = function () {
-        originalDraw();
-
-        const item = objects[activeIndex];
-        deleteBtn.disabled = !item;
-
-        if (item && !exporting) {
-            g.save();
-            g.beginPath();
-            g.strokeStyle = '#ffdf85';
-            g.lineWidth = 5;
-            g.setLineDash([10, 6]);
-            g.arc(item.x, item.y, 43, 0, Math.PI * 2);
-            g.stroke();
-            g.restore();
-        }
-    };
-
-    c.onpointerdown = function (e) {
-        if (e.button !== 0) return;
-
-        const p = pos(e);
-        activeIndex = -1;
-        drag = -1;
-        moved = false;
-
-        for (let i = objects.length - 1; i >= 0; i--) {
-            if (Math.hypot(
-                p.x - objects[i].x,
-                p.y - objects[i].y
-            ) < 40) {
-                activeIndex = i;
-                drag = i;
-                c.setPointerCapture(e.pointerId);
-                draw();
-                return;
-            }
-        }
-
-        if (selected && valid(p)) {
-            snapshot();
-
-            objects.push({
-                k: selected,
-                ...p,
-                color: ornColor
-            });
-
-            activeIndex = objects.length - 1;
-            drag = activeIndex;
-            moved = true;
-            c.setPointerCapture(e.pointerId);
-        }
-
-        draw();
-    };
-
-    c.onpointermove = function (e) {
-        if (drag < 0 || !objects[drag]) return;
-
-        const p = pos(e);
-
-        if (valid(p)) {
-            if (!moved) {
-                snapshot();
-                moved = true;
-            }
-
-            Object.assign(objects[drag], p);
-            draw();
-        }
-    };
-
-    c.onpointerup = c.onpointercancel =
-    c.onlostpointercapture = function () {
-        drag = -1;
-    };
-
-    deleteBtn.onclick = function () {
-        if (!objects[activeIndex]) return;
-
-        snapshot();
-        objects.splice(activeIndex, 1);
-        activeIndex = -1;
-        drag = -1;
-        draw();
-    };
-
-    ['undo', 'clear'].forEach(function (id) {
-        const btn = document.getElementById(id);
-        const original = btn.onclick;
-
-        btn.onclick = function (e) {
-            activeIndex = -1;
-            drag = -1;
-            original.call(this, e);
-            draw();
-        };
-    });
-
-    document.querySelectorAll('.item').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            activeIndex = -1;
-            draw();
-        });
-    });
-
-    n.oninput = w.oninput = draw;
-
-    const finish = document.getElementById('finish');
-    const originalFinish = finish.onclick;
-
-    finish.onclick = function (e) {
-        exporting = true;
-
-        try {
-            originalFinish.call(this, e);
-        } finally {
-            exporting = false;
-            draw();
-        }
-    };
-
-    draw();
-})();
- </script>
 </script></body></html>
