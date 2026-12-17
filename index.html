@@ -87,4 +87,149 @@ document.getElementById('save').onclick=()=>{download();status.textContent='เ�
 
 document.getElementById('send').addEventListener('click',()=>{if(!saved)download();status.textContent='OneDrive จะเปิดในแท็บใหม่ เลือกไฟล์ '+fileName+' แล้วกด Upload ด้วยตนเอง ระบบเกมไม่ได้ส่งไฟล์ให้อัตโนมัติ'});
 document.getElementById('back').onclick=document.getElementById('closeX').onclick=()=>modal.close();draw();
+ <script>
+(function () {
+    if (document.getElementById('deleteOrnament')) return;
+
+    let activeIndex = -1;
+    let exporting = false;
+    let moved = false;
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.id = 'deleteOrnament';
+    deleteBtn.type = 'button';
+    deleteBtn.textContent = '🗑️ ลบชิ้นที่เลือก';
+    deleteBtn.style.color = '#ab2539';
+    deleteBtn.disabled = true;
+
+    document.getElementById('undo').after(deleteBtn);
+
+    const originalDraw = draw;
+
+    draw = function () {
+        originalDraw();
+
+        const item = objects[activeIndex];
+        deleteBtn.disabled = !item;
+
+        if (item && !exporting) {
+            g.save();
+            g.beginPath();
+            g.strokeStyle = '#ffdf85';
+            g.lineWidth = 5;
+            g.setLineDash([10, 6]);
+            g.arc(item.x, item.y, 43, 0, Math.PI * 2);
+            g.stroke();
+            g.restore();
+        }
+    };
+
+    c.onpointerdown = function (e) {
+        if (e.button !== 0) return;
+
+        const p = pos(e);
+        activeIndex = -1;
+        drag = -1;
+        moved = false;
+
+        for (let i = objects.length - 1; i >= 0; i--) {
+            if (Math.hypot(
+                p.x - objects[i].x,
+                p.y - objects[i].y
+            ) < 40) {
+                activeIndex = i;
+                drag = i;
+                c.setPointerCapture(e.pointerId);
+                draw();
+                return;
+            }
+        }
+
+        if (selected && valid(p)) {
+            snapshot();
+
+            objects.push({
+                k: selected,
+                ...p,
+                color: ornColor
+            });
+
+            activeIndex = objects.length - 1;
+            drag = activeIndex;
+            moved = true;
+            c.setPointerCapture(e.pointerId);
+        }
+
+        draw();
+    };
+
+    c.onpointermove = function (e) {
+        if (drag < 0 || !objects[drag]) return;
+
+        const p = pos(e);
+
+        if (valid(p)) {
+            if (!moved) {
+                snapshot();
+                moved = true;
+            }
+
+            Object.assign(objects[drag], p);
+            draw();
+        }
+    };
+
+    c.onpointerup = c.onpointercancel =
+    c.onlostpointercapture = function () {
+        drag = -1;
+    };
+
+    deleteBtn.onclick = function () {
+        if (!objects[activeIndex]) return;
+
+        snapshot();
+        objects.splice(activeIndex, 1);
+        activeIndex = -1;
+        drag = -1;
+        draw();
+    };
+
+    ['undo', 'clear'].forEach(function (id) {
+        const btn = document.getElementById(id);
+        const original = btn.onclick;
+
+        btn.onclick = function (e) {
+            activeIndex = -1;
+            drag = -1;
+            original.call(this, e);
+            draw();
+        };
+    });
+
+    document.querySelectorAll('.item').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeIndex = -1;
+            draw();
+        });
+    });
+
+    n.oninput = w.oninput = draw;
+
+    const finish = document.getElementById('finish');
+    const originalFinish = finish.onclick;
+
+    finish.onclick = function (e) {
+        exporting = true;
+
+        try {
+            originalFinish.call(this, e);
+        } finally {
+            exporting = false;
+            draw();
+        }
+    };
+
+    draw();
+})();
+</script>
 </script></body></html>
